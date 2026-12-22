@@ -1,0 +1,4 @@
+{% if page.status == site.data.postStatus.draft %}
+  <meta http-equiv="refresh" content="0; url={{ '/wip/' | relative_url }}">
+  <meta name="robots" content="noindex">
+{% endif %}
