@@ -20,14 +20,11 @@
 domain: axelbelin.github.io
 title: Axel Belin - Portfolio
 email: axel.belin@edu.esiee.fr
-description: {{ site.description | markdownify }} # this means to ignore newlines until "baseurl:"
-  ### This website is a portfolio showcasing my work and projects. It includes:
 
-  - Posts about my professional experience, academic and personal projects, and research presentations delivered during my engineering degree.
+description: >- # this means to ignore newlines until "baseurl:"    {{ site.description | markdownify }}
+  This website is a portfolio showcasing my work and projects. 
+  It includes Posts about my professional experience, academic and personal projects, and research presentations delivered during my engineering degree.
 
-  - My Résumé.
-
-  - Additional information about me, including my biography, skills, and contact details.
 baseurl: "" # the subpath of your site, e.g. /blog
 url: https://axelbelin.github.io/ # the base hostname & protocol for your site, e.g. http://example.com
 # twitter_username: jekyllrb
