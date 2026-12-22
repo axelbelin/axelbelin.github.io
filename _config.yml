@@ -68,7 +68,7 @@ defaults:
     values:
       layout: "post"
       status: "draft"
-      published: false
+      # published: false
   - scope:
       path: ""
     values:
