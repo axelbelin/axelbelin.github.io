@@ -20,7 +20,7 @@
 domain: axelbelin.github.io
 title: Axel Belin - Portfolio
 email: axel.belin@edu.esiee.fr
-description: >- # this means to ignore newlines until "baseurl:"    {{ site.description | markdownify }}
+description: {{ site.description | markdownify }} # this means to ignore newlines until "baseurl:"
   ### This website is a portfolio showcasing my work and projects. It includes:
 
   - Posts about my professional experience, academic and personal projects, and research presentations delivered during my engineering degree.
