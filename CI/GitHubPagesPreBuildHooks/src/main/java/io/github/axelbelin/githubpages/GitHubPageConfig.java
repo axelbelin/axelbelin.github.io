@@ -1,4 +1,3 @@
-package io.github.axelbelin.githubpages.hooks.util;
+package io.github.axelbelin.githubpages;
 
-public record GitHubPageConfig() {
-}
+public record GitHubPageConfig(String theme) {}

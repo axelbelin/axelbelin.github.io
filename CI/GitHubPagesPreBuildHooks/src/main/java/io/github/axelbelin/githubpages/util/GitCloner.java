@@ -1,4 +1,4 @@
-package io.github.axelbelin.githubpages.hooks.util;
+package io.github.axelbelin.githubpages.util;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -41,7 +41,7 @@ public final class GitCloner {
 //    return name.substring(0, name.lastIndexOf(".git"));
 //  }
 
-  public void cloneRepository() throws IOException {
+  public Path cloneRepository() throws IOException {
     var workFolder = Files.createTempDirectory(getRepositoryParentFolder(), "TEMP_");
 
     try (var git = download(workFolder)) {
@@ -49,5 +49,7 @@ public final class GitCloner {
     } catch (GitAPIException e) {
       throw new RuntimeException(e);
     }
+
+    return workFolder;
   }
 }
