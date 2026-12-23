@@ -1,35 +1,94 @@
-import io.github.axelbelin.githubpages.GitHubPageConfig;
-import io.github.axelbelin.githubpages.util.GitCloner;
-import io.github.axelbelin.githubpages.util.YamlParser;
+import io.github.axelbelin.githubpages.config.GitHubPageConfig;
+import io.github.axelbelin.githubpages.hooks.CopyGitHubPageThemeFiles;
+import io.github.axelbelin.githubpages.hooks.ParseAndBuildGitHubPageConfig;
+import io.github.axelbelin.githubpages.util.git.ClonedGitRepo;
+import io.github.axelbelin.githubpages.util.git.GitCloner;
 
 import static java.lang.System.exit;
 
 void main(String[] args) {
-    var yamlFilePath = Path.of(args[0]);
-
-    var yamlParser = YamlParser.fromYamlFile(yamlFilePath);
-
-    var gitHubPageThemeUrl = "";
+    // STEP 1 =========
+    var gitStorageFolderPath = Path.of("..", "tmp");
+    GitCloner gitCloner = null;
     try {
-        var config = yamlParser.parse(GitHubPageConfig.class);
-        gitHubPageThemeUrl = "https://github.com/jekyll/%s.git".formatted(config.theme());
+        gitCloner = GitCloner.usingStorageFolder(gitStorageFolderPath);
     } catch (IOException e) {
-        System.err.println("Unable to parse GitHub Pages YAML configuration file : " + yamlFilePath);
+        System.err.println(
+                "Unable to find or create local storage folder for git repositories at : " + gitStorageFolderPath
+        );
         System.err.println(e.getMessage());
         exit(1);
     }
 
-    var gitCloner = new GitCloner("../tmp", gitHubPageThemeUrl);
 
-    Path gitHubPageThemeDir = null;
+    // STEP 2 =========
+    var pageConfigFilePath = Path.of(args[0]);
+    var pageRootPath = Path.of("..", "..");
+    var pageConfigHook = ParseAndBuildGitHubPageConfig.fromConfigFilePath(
+            pageConfigFilePath, pageRootPath, true
+    );
+
+    GitHubPageConfig gitHubPageConfig = null;
 
     try {
-        gitHubPageThemeDir = gitCloner.cloneRepository();
+        gitHubPageConfig = pageConfigHook.run();
+    } catch (IOException e) {
+        System.err.println("Unable to parse and build GitHub Pages configuration");
+        System.err.println(e.getMessage());
+        exit(1);
+    }
+
+
+    // STEP 3 =========
+    var gitHubPageThemeUrl = "https://github.com/jekyll/%s.git".formatted(gitHubPageConfig.theme());
+
+    ClonedGitRepo clonedGitRepo = null;
+
+    try {
+        clonedGitRepo = gitCloner.cloneRepository(gitHubPageThemeUrl);
     } catch (IOException e) {
         System.err.println("Unable to clone repository at URL : " + gitHubPageThemeUrl);
         System.err.println(e.getMessage());
         exit(1);
     }
 
-    // TODO copy file from theme into _include directory ....
+    // FIXME retrieve version in Gemfile ????
+    clonedGitRepo.checkoutTrackingRemoteBranch("2.5-stable");
+
+
+    // STEP 4 =========
+
+    var themeRootPath = clonedGitRepo.localDirectoryPath();
+    var themeConfigFilePath = themeRootPath.resolve("_config.yml");
+    var themeConfigHook = ParseAndBuildGitHubPageConfig.fromConfigFilePath(
+            themeConfigFilePath, themeRootPath, false
+    );
+
+    GitHubPageConfig themeConfig = null;
+
+    try {
+        themeConfig = themeConfigHook.run();
+    } catch (IOException e) {
+        System.err.println("Unable to parse and build GitHub Pages Theme configuration");
+        System.err.println(e.getMessage());
+        exit(1);
+    }
+
+
+    // STEP 5 =========
+
+    var copyThemeHook = new CopyGitHubPageThemeFiles(gitHubPageConfig, themeConfig);
+
+    try {
+        copyThemeHook.run();
+    } catch (IOException e) {
+        System.err.println("Unable to copy Theme configuration into current GitHub Page");
+        System.err.println(e.getMessage());
+        exit(1);
+    }
+
+
+    // STEP 6 =========
+
+    // TODO add redirection at the top of head html file ......
 }
