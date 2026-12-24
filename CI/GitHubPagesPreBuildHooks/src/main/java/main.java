@@ -1,6 +1,7 @@
 import io.github.axelbelin.githubpages.config.GitHubPageConfig;
 import io.github.axelbelin.githubpages.hooks.CopyGitHubPageThemeFiles;
 import io.github.axelbelin.githubpages.hooks.ParseAndBuildGitHubPageConfig;
+import io.github.axelbelin.githubpages.util.HtmlEditor;
 import io.github.axelbelin.githubpages.util.git.ClonedGitRepo;
 import io.github.axelbelin.githubpages.util.git.GitCloner;
 
@@ -89,6 +90,27 @@ void main(String[] args) {
 
 
     // STEP 6 =========
-
     // TODO add redirection at the top of head html file ......
+
+    var headHtmlFilePath = gitHubPageConfig.headHtmlFilePath();
+
+    HtmlEditor htmlEditor = null;
+
+    try {
+        htmlEditor = HtmlEditor.parseHtmlFile(headHtmlFilePath);
+    } catch (IOException e) {
+        System.err.println("Unable to parse current GitHub Page HTML file : " + headHtmlFilePath);
+        System.err.println(e.getMessage());
+        exit(1);
+    }
+
+    htmlEditor.insertBeforeHeadTag("toto");
+
+    try {
+        htmlEditor.save();
+    } catch (IOException e) {
+        System.err.println("Unable to save HTML file : " + headHtmlFilePath);
+        System.err.println(e.getMessage());
+        exit(1);
+    }
 }
