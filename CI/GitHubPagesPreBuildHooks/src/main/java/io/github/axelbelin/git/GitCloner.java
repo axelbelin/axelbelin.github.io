@@ -1,4 +1,4 @@
-package io.github.axelbelin.githubpages.util.git;
+package io.github.axelbelin.git;
 
 import java.io.IOException;
 import java.nio.file.Files;
