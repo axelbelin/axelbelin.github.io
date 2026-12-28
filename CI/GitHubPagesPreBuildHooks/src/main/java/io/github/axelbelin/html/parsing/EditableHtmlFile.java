@@ -1,6 +1,7 @@
 package io.github.axelbelin.html.parsing;
 
-import io.github.axelbelin.html.HtmlContentLocation;
+import io.github.axelbelin.html.contentlocation.ContentLocationComment;
+import io.github.axelbelin.html.contentlocation.HtmlContentLocation;
 
 import java.util.Comparator;
 import java.util.Objects;
@@ -59,12 +60,19 @@ public final class EditableHtmlFile {
         insertContent(HtmlContentLocation.BEFORE_HEAD, htmlFileToInsert);
     }
 
-    public Stream<HtmlContent.HeadContent> headContentStream() {
-        return contentStream(HtmlContent.HeadContent.class);
+    public void deleteContent(HtmlContent content) {
+        Objects.requireNonNull(content);
+
+        var orderedContentSet = orderedContent.values()
+                .stream()
+                .filter(set -> set.contains(content))
+                .findFirst();
+
+        orderedContentSet.ifPresent(set -> set.remove(content));
     }
 
-    public Stream<HtmlContent.CommentContent> commentStream() {
-        return contentStream(HtmlContent.CommentContent.class);
+    public Stream<ContentLocationComment> contentLocationCommentStream() {
+        return contentStream(ContentLocationComment.class);
     }
 
     public String contentToString() {
