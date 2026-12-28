@@ -111,44 +111,36 @@ void main(String[] args) {
 
 
     // STEP 6 =========
-    // TODO add redirection at the top of head html file ......
+
+    var htmlEditor = new HtmlEditor();
 
     var headHtmlFilePath = gitHubPageConfig.headHtmlFilePath();
-
-    HtmlEditor htmlEditor = null;
-
-    try {
-        htmlEditor = HtmlEditor.openHtmlFile(headHtmlFilePath);
-    } catch (IOException e) {
-        System.err.println("Unable to parse current GitHub Page HTML file : " + headHtmlFilePath);
-        System.err.println(e.getMessage());
-        exit(1);
-    }
-
 
     var htmlContentToMergePath = Path.of("src", "main", "resources", "static", "head.html");
     var mergeErrMessage = "Unable to merge HTML content in file : %1s into current GitHub Page HTML file : %2s"
             .formatted(htmlContentToMergePath, headHtmlFilePath);
-    try {
-//        htmlEditor.insertBeforeHeadTag("toto");
-        var mergeActions = htmlEditor.mergeHtml(htmlContentToMergePath);
-        if(mergeActions.isEmpty()) {
-            throw new IllegalStateException(mergeErrMessage);
-        }
 
+    try {
+        htmlEditor.mergeHtml(headHtmlFilePath, htmlContentToMergePath);
     } catch (IOException e) {
         System.err.println(mergeErrMessage);
         System.err.println(e.getMessage());
         exit(1);
     }
 
-    try {
-        htmlEditor.save();
+    htmlEditor.deleteContentLocationComments(headHtmlFilePath);
 
-        System.out.println(Files.readString(headHtmlFilePath, StandardCharsets.UTF_8));
+    try {
+        htmlEditor.save(headHtmlFilePath);
+
+//        System.out.println(Files.readString(headHtmlFilePath, StandardCharsets.UTF_8));
     } catch (IOException e) {
         System.err.println("Unable to save HTML file : " + headHtmlFilePath);
         System.err.println(e.getMessage());
         exit(1);
     }
+
+    // STEP 6 =========
+
+    // TODO ICICIIC copy css files referenced in head.html ......
 }

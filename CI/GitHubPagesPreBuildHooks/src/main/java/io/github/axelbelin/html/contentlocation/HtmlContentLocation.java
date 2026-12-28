@@ -1,4 +1,4 @@
-package io.github.axelbelin.html;
+package io.github.axelbelin.html.contentlocation;
 
 import java.util.Arrays;
 import java.util.Optional;
@@ -17,7 +17,7 @@ public enum HtmlContentLocation implements Comparable<HtmlContentLocation> {
         this.locationStr = locationStr;
     }
 
-    public static Optional<HtmlContentLocation> findLocation(String locationStr) {
+    static Optional<HtmlContentLocation> findLocation(String locationStr) {
         return Arrays.stream(values())
                 .filter(location -> location.locationStr.equalsIgnoreCase(locationStr))
                 .findFirst();

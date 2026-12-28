@@ -1,6 +1,6 @@
 package io.github.axelbelin.html.editor;
 
-import io.github.axelbelin.html.HtmlContentLocation;
+import io.github.axelbelin.html.contentlocation.HtmlContentLocation;
 import io.github.axelbelin.html.parsing.EditableHtmlFile;
 
 import java.util.Arrays;

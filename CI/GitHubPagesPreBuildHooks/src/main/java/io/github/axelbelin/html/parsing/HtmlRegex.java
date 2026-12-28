@@ -1,12 +1,13 @@
 package io.github.axelbelin.html.parsing;
 
-import io.github.axelbelin.html.HtmlContentLocation;
+import io.github.axelbelin.html.contentlocation.ContentLocationComment;
+import io.github.axelbelin.html.contentlocation.HtmlContentLocation;
 
 import java.util.regex.Pattern;
 
-import static io.github.axelbelin.html.HtmlContentLocation.AFTER_BODY;
-import static io.github.axelbelin.html.HtmlContentLocation.AFTER_HEAD;
-import static io.github.axelbelin.html.HtmlContentLocation.BEFORE_HEAD;
+import static io.github.axelbelin.html.contentlocation.HtmlContentLocation.AFTER_BODY;
+import static io.github.axelbelin.html.contentlocation.HtmlContentLocation.AFTER_HEAD;
+import static io.github.axelbelin.html.contentlocation.HtmlContentLocation.BEFORE_HEAD;
 
 enum HtmlRegex {
     HEAD_TAG(HtmlRegexString.HEAD_TAG_REGEX),
@@ -27,42 +28,55 @@ enum HtmlRegex {
         var noTaggedMatcher = ANY_CHARACTER.regex.matcher(rawHtmlFileContent);
 
         var lastLocation = BEFORE_HEAD;
-        var lastStartIndex = 0;
-        var lastEndIndex = 0;
-        var htmlFileSize = rawHtmlFileContent.length();
+        var remainingHtmlContent = rawHtmlFileContent;
         var anyMatch = true;
-        while(anyMatch || (lastStartIndex <= htmlFileSize && lastEndIndex < htmlFileSize)) {
+        while(anyMatch) {
             if (headMatcher.find()) {
                 lastLocation = HtmlContentLocation.INSIDE_HEAD;
-                lastStartIndex = headMatcher.start();
-                lastEndIndex = headMatcher.end();
+                var headContent = headMatcher.group();
                 htmlFile.insertContent(
                         lastLocation,
-                        new HtmlContent.HeadContent(lastStartIndex, headMatcher.group(), lastEndIndex)
+                        new HtmlContent.HeadContent(headMatcher.start(), headContent, headMatcher.end())
                 );
 
-                // TODO ICICIICIC update body + no tag matchers
+                remainingHtmlContent = remainingHtmlContent.replace(headContent, "");
+                bodyMatcher.reset(remainingHtmlContent);
+                noTaggedMatcher.reset(remainingHtmlContent);
 
             } else if(bodyMatcher.find()) {
                 lastLocation = HtmlContentLocation.INSIDE_BODY;
-                lastStartIndex = bodyMatcher.start();
-                lastEndIndex = bodyMatcher.end();
+                var bodyContent = bodyMatcher.group();
                 htmlFile.insertContent(
                         lastLocation,
-                        new HtmlContent.BodyContent(lastStartIndex, bodyMatcher.group(), lastEndIndex)
+                        new HtmlContent.BodyContent(bodyMatcher.start(), bodyContent, bodyMatcher.end())
                 );
 
-                // TODO update head + no tag matchers
+                remainingHtmlContent = remainingHtmlContent.replace(bodyContent, "");
+                headMatcher.reset(remainingHtmlContent);
+                noTaggedMatcher.reset(remainingHtmlContent);
 
             } else if(commentMatcher.find()) {
-                lastStartIndex = commentMatcher.start();
-                lastEndIndex = commentMatcher.end();
-                htmlFile.insertContent(
-                        lastLocation,
-                        new HtmlContent.CommentContent(lastStartIndex, commentMatcher.group(), lastEndIndex)
-                );
+                var startIndex = commentMatcher.start();
+                var rawComment = commentMatcher.group();
+                var endIndex = commentMatcher.end();
+                var currentLocation = lastLocation;
 
-                // TODO update head + body + no tag matchers
+                ContentLocationComment.parse(startIndex, rawComment, endIndex)
+                        .ifPresentOrElse(
+                                contentLocationComment ->
+                                        htmlFile.insertContent(currentLocation, contentLocationComment),
+                                () -> {
+                                    var comment = new HtmlContent.CommentContent.Comment(
+                                            startIndex, rawComment, endIndex
+                                    );
+                                    htmlFile.insertContent(currentLocation, comment);
+                                }
+                        );
+
+                remainingHtmlContent = remainingHtmlContent.replace(rawComment, "");
+                headMatcher.reset(remainingHtmlContent);
+                bodyMatcher.reset(remainingHtmlContent);
+                noTaggedMatcher.reset(remainingHtmlContent);
 
             } else if(noTaggedMatcher.find()) {
                 var group = noTaggedMatcher.group();
@@ -76,11 +90,9 @@ enum HtmlRegex {
                     default -> lastLocation;
                 };
 
-                lastStartIndex = noTaggedMatcher.start();
-                lastEndIndex = noTaggedMatcher.end();
                 htmlFile.insertContent(
                         lastLocation,
-                        new HtmlContent.NoTaggedContent(lastStartIndex, group, lastEndIndex)
+                        new HtmlContent.NoTaggedContent(noTaggedMatcher.start(), group, noTaggedMatcher.end())
                 );
 
             } else {
