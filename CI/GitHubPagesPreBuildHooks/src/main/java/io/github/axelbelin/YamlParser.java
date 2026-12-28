@@ -1,4 +1,4 @@
-package io.github.axelbelin.githubpages.util;
+package io.github.axelbelin;
 
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;

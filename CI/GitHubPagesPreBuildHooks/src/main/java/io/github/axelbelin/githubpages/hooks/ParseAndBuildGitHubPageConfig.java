@@ -2,7 +2,7 @@ package io.github.axelbelin.githubpages.hooks;
 
 import io.github.axelbelin.githubpages.config.GitHubPageConfig;
 import io.github.axelbelin.githubpages.config.GitHubPageConfigBuilder;
-import io.github.axelbelin.githubpages.util.YamlParser;
+import io.github.axelbelin.YamlParser;
 
 import java.io.IOException;
 import java.nio.file.Path;

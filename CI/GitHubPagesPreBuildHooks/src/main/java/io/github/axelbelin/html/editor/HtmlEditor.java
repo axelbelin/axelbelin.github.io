@@ -1,11 +1,17 @@
-package io.github.axelbelin.html;
+package io.github.axelbelin.html.editor;
+
+import io.github.axelbelin.html.HtmlContentLocation;
+import io.github.axelbelin.html.parsing.EditableHtmlFile;
+import io.github.axelbelin.html.parsing.HtmlContent;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 public final class HtmlEditor {
     private final Path htmlFilePath;
@@ -21,11 +27,9 @@ public final class HtmlEditor {
         return EditableHtmlFile.parseHtmlFile(rawHtmlFileContent);
     }
 
-    private static Optional<HtmlContentLocation> parseContentLocation(EditableHtmlFile editableFile) {
-        var otherNoTaggedContent = editableFile.noTaggedContent();
-        return otherNoTaggedContent.lines()
-                .findFirst()
-                .map(EditableHtmlFile::parseHtmlComment)
+    private static Stream<HtmlContentLocation> parseContentLocations(EditableHtmlFile editableFile) {
+        return editableFile.commentStream()
+                .map(HtmlContent.CommentContent::commentContent)
                 .map(HtmlContentLocation::findLocation)
                 .filter(Optional::isPresent)
                 .map(Optional::get);
@@ -36,18 +40,13 @@ public final class HtmlEditor {
         return new HtmlEditor(htmlFilePath, editableFile);
     }
 
-    public void insertBeforeHeadTag(String rawHtmlFileContent) {
-        editableFile.insertBeforeHeadTag(Objects.requireNonNull(rawHtmlFileContent));
-    }
-
-    public void mergeHtml(Path otherHtmlFilePath) throws IOException {
+    public List<EditableHtmlFile> mergeHtml(Path otherHtmlFilePath) throws IOException {
         var otherEditableFile = parseHtmlFile(Objects.requireNonNull(otherHtmlFilePath));
 
-        parseContentLocation(otherEditableFile)
-                // TODO merge other file into this current file ......
-                .orElseThrow(
-                        () -> new IllegalStateException("Invalid HTML content location in file : " + otherHtmlFilePath)
-                );
+        return parseContentLocations(otherEditableFile)
+                .map(MergeAction::fromContentLocation)
+                .map(mergeAction -> mergeAction.merge(editableFile, otherEditableFile))
+                .toList();
     }
 
     public void save() throws IOException {
@@ -55,6 +54,6 @@ public final class HtmlEditor {
 
         Files.deleteIfExists(htmlFilePath);
 
-        Files.writeString(htmlFilePath, editableFile.content(), StandardCharsets.UTF_8);
+        Files.writeString(htmlFilePath, editableFile.contentToString(), StandardCharsets.UTF_8);
     }
 }

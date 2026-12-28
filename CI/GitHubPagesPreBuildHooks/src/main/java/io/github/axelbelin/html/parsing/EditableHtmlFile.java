@@ -1,69 +1,75 @@
-package io.github.axelbelin.html;
+package io.github.axelbelin.html.parsing;
 
-import io.github.axelbelin.html.parsing.HtmlRegex;
+import io.github.axelbelin.html.HtmlContentLocation;
 
+import java.util.Comparator;
 import java.util.Objects;
+import java.util.TreeMap;
+import java.util.TreeSet;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 public final class EditableHtmlFile {
-    private final StringBuilder content;
+    private static final String LINE_SEPARATOR = "\n";
 
-    private final String headTagContent; // FIXME no string !!
-    private final String bodyTagContent; // FIXME no string !!
-    private final String noTaggedContent; // FIXME no string !!
+    private final TreeMap<HtmlContentLocation, TreeSet<HtmlContent>> orderedContent = new TreeMap<>();
 
-    private EditableHtmlFile(
-            StringBuilder content, String headTagContent, String bodyTagContent, String noTaggedContent
-    ) {
-        this.content = content;
-        this.headTagContent = headTagContent;
-        this.bodyTagContent = bodyTagContent;
-        this.noTaggedContent = noTaggedContent;
+    private Stream<HtmlContent> contentStream() {
+        return orderedContent.entrySet().stream()
+                .flatMap(entry -> entry.getValue().stream());
+    }
+
+    private <T extends HtmlContent> Stream<T> contentStream(Class<T> contentTypeFilter) {
+        return contentStream()
+                .filter(contentTypeFilter::isInstance)
+                .map(contentTypeFilter::cast);
+    }
+
+    void insertContent(HtmlContentLocation location, HtmlContent content) {
+        orderedContent.compute(
+                location,
+                (_, oldContent) -> {
+                    var newContent = oldContent;
+                    if (oldContent == null) {
+                        newContent = new TreeSet<>(Comparator.comparingInt(HtmlContent::startIndex).thenComparingInt(HtmlContent::endIndex)); // FIXME et le end index ?????? ==> A REVOIR
+                    }
+
+                    newContent.add(content);
+                    return newContent;
+                });
+    }
+
+    void insertContent(HtmlContentLocation location, EditableHtmlFile htmlFileToInsert) {
+        htmlFileToInsert.orderedContent.values()
+                .forEach(
+                        otherValues ->
+                                otherValues
+                                        .forEach(otherValue -> insertContent(location, otherValue))
+                );
     }
 
     public static EditableHtmlFile parseHtmlFile(String rawHtmlFileContent) {
         Objects.requireNonNull(rawHtmlFileContent);
-
-        var headTagContent = HtmlRegex.parseHeadTag(rawHtmlFileContent);
-        var bodyTagContent = HtmlRegex.parseBodyTag(rawHtmlFileContent);
-        var noTaggedContent = rawHtmlFileContent
-                .replace(headTagContent, "")
-                .replace(bodyTagContent, "");
-
-        var sb = new StringBuilder();
-        sb.append(noTaggedContent)
-                .append(headTagContent)
-                .append(bodyTagContent);
-
-        return new EditableHtmlFile(sb, headTagContent, bodyTagContent, noTaggedContent);
+        var htmlFile = new EditableHtmlFile();
+        HtmlRegex.parseHtmlFile(rawHtmlFileContent, htmlFile);
+        return htmlFile;
     }
 
-    public static String parseHtmlComment(String rawHtmlComment) {
-        return "TODO"; // TODO ICICICI .....
+    public void insertBeforeHeadTag(EditableHtmlFile htmlFileToInsert) {
+        insertContent(HtmlContentLocation.BEFORE_HEAD, htmlFileToInsert);
     }
 
-    public void insertBeforeHeadTag(String rawHtmlFileContent) {
-        Objects.requireNonNull(rawHtmlFileContent);
-
-        var content = this.content;
-
-        content.setLength(0);
-
-        content.append(noTaggedContent)
-                .append(rawHtmlFileContent)
-                .append("\n")
-                .append(headTagContent)
-                .append(bodyTagContent);
+    public Stream<HtmlContent.HeadContent> headContentStream() {
+        return contentStream(HtmlContent.HeadContent.class);
     }
 
-    public void insertBeforeHeadTag(EditableHtmlFile otherHtmlFile) {
-        insertBeforeHeadTag(Objects.requireNonNull(otherHtmlFile).content());
+    public Stream<HtmlContent.CommentContent> commentStream() {
+        return contentStream(HtmlContent.CommentContent.class);
     }
 
-    public String content() {
-        return content.toString();
-    }
-
-    public String noTaggedContent() {
-        return noTaggedContent;
+    public String contentToString() {
+        return contentStream()
+                .map(HtmlContent::content)
+                .collect(Collectors.joining(LINE_SEPARATOR));
     }
 }

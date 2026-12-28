@@ -1,4 +1,4 @@
-package io.github.axelbelin.githubpages.util.git;
+package io.github.axelbelin.git;
 
 import org.eclipse.jgit.api.CreateBranchCommand;
 import org.eclipse.jgit.api.Git;
