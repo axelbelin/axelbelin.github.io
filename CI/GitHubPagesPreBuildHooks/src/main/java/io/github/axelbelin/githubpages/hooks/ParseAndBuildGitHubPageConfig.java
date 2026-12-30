@@ -39,7 +39,6 @@ public final class ParseAndBuildGitHubPageConfig {
                 .withPageIncludeDirectoryName("_includes")
                 .withPageHeadHtmlFileName("head.html")
                 .withPageAssetsDirectoryName("assets")
-                .withPageCssFileName("main.scss")
                 .deleteFilesIfExists(deleteFilesIfExists)
 
                 .build();

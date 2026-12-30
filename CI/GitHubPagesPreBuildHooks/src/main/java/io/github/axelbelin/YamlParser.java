@@ -9,7 +9,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Objects;
 
-public class YamlParser {
+public final class YamlParser {
     private final Path yamlFilePath;
     private final ObjectMapper yamlMapper;
 

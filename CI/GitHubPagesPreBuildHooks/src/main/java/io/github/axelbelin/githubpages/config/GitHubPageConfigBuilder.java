@@ -2,8 +2,10 @@ package io.github.axelbelin.githubpages.config;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import io.github.axelbelin.FileUtil;
 
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Objects;
 
@@ -13,7 +15,6 @@ public final class GitHubPageConfigBuilder {
     private String pageIncludeDirectoryName;
     private String pageHeadHtmlFileName;
     private String pageAssetsDirectoryName;
-    private String pageCssFileName;
     private boolean deleteFilesIfExists;
 
     public GitHubPageConfigBuilder(String theme) {
@@ -45,11 +46,6 @@ public final class GitHubPageConfigBuilder {
         return this;
     }
 
-    public GitHubPageConfigBuilder withPageCssFileName(String pageCssFileName) {
-        this.pageCssFileName = Objects.requireNonNull(pageCssFileName);
-        return this;
-    }
-
     public GitHubPageConfigBuilder deleteFilesIfExists(boolean deleteIfExists) {
         this.deleteFilesIfExists = deleteIfExists;
         return this;
@@ -78,28 +74,21 @@ public final class GitHubPageConfigBuilder {
             throw new IllegalStateException("Unspecified current Page Assets Directory Name");
         }
 
-        var pageCssFileName = this.pageCssFileName;
-        if(pageCssFileName == null) {
-            throw new IllegalStateException("Unspecified current Page CSS File Name");
-        }
-
         // TODO check other attr ......
 
         var includeDirectoryPath = pageRootPath.resolve(pageIncludeDirectoryName);
-        GitHubPageConfig.createDirectoryIfExists(includeDirectoryPath);
+        FileUtil.createDirectoryIfNotExists(includeDirectoryPath);
 
         var headHtmlFilePath = includeDirectoryPath.resolve(pageHeadHtmlFileName);
 
         var assetsDirectoryPath = pageRootPath.resolve(pageAssetsDirectoryName);
-        GitHubPageConfig.createDirectoryIfExists(assetsDirectoryPath);
-
-        var cssFilePath = assetsDirectoryPath.resolve(pageCssFileName);
+        FileUtil.createDirectoryIfNotExists(assetsDirectoryPath);
 
         if(deleteFilesIfExists) {
-            GitHubPageConfig.deleteIfExists(headHtmlFilePath);
-            GitHubPageConfig.deleteIfExists(cssFilePath);
+            Files.deleteIfExists(headHtmlFilePath);
+            GitHubPageConfig.deleteAllCssFiles(assetsDirectoryPath);
         }
 
-        return new GitHubPageConfig(theme, headHtmlFilePath, cssFilePath);
+        return new GitHubPageConfig(theme, headHtmlFilePath, assetsDirectoryPath);
     }
 }
