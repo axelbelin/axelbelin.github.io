@@ -1,5 +1,6 @@
 package io.github.axelbelin.githubpages.hooks;
 
+import io.github.axelbelin.FileUtil;
 import io.github.axelbelin.githubpages.config.GitHubPageConfig;
 
 import java.io.IOException;
@@ -16,13 +17,16 @@ public final class CopyGitHubPageThemeFiles {
     }
 
     // TODO Override ???????
-    public Object run() throws IOException {
+    public void run() throws IOException {
         var themeConfig = this.themeConfig;
         var pageConfig = this.pageConfig;
 
         Files.copy(themeConfig.headHtmlFilePath(), pageConfig.headHtmlFilePath());
-        Files.copy(themeConfig.cssFilePath(), pageConfig.cssFilePath());
 
-        return null; // TODO result ??????
+        FileUtil.copyDirectoryContent(
+                themeConfig.assetsDirFilePath(),
+                pageConfig.assetsDirFilePath(),
+                "css", "scss", "png", "jpeg", "svg"
+        );
     }
 }

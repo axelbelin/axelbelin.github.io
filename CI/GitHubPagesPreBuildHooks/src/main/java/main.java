@@ -139,8 +139,4 @@ void main(String[] args) {
         System.err.println(e.getMessage());
         exit(1);
     }
-
-    // STEP 6 =========
-
-    // TODO ICICIIC copy css files referenced in head.html ......
 }
