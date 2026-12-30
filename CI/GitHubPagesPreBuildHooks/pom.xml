@@ -16,7 +16,6 @@
       <scope>runtime</scope>
     </dependency>
 
-
     <dependency>
       <groupId>com.fasterxml.jackson.core</groupId>
       <artifactId>jackson-databind</artifactId>
@@ -28,15 +27,6 @@
       <artifactId>jackson-dataformat-yaml</artifactId>
       <version>2.21.10</version>
     </dependency>
-
-
-    <dependency>
-      <!-- jsoup HTML parser library @ https://jsoup.org/ -->
-      <groupId>org.jsoup</groupId>
-      <artifactId>jsoup</artifactId>
-      <version>1.24.1</version>
-    </dependency>
-
 
     <!-- Source: https://mvnrepository.com/artifact/org.eclipse.jgit/org.eclipse.jgit -->
     <dependency>
