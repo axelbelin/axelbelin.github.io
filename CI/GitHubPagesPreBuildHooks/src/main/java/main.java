@@ -1,19 +1,28 @@
+import io.github.axelbelin.git.config.remote.GitRemoteConfig;
+import io.github.axelbelin.git.config.remote.GitRemoteConfigBuilder;
 import io.github.axelbelin.githubpages.config.GitHubPageConfig;
+import io.github.axelbelin.githubpages.hooks.CloningGithubPagesThemeRepo;
 import io.github.axelbelin.githubpages.hooks.CopyGitHubPageThemeFiles;
+import io.github.axelbelin.githubpages.hooks.FindGithubPagesThemeLocalPath;
 import io.github.axelbelin.githubpages.hooks.ParseAndBuildGitHubPageConfig;
 import io.github.axelbelin.html.editor.HtmlEditor;
 import io.github.axelbelin.git.ClonedGitRepo;
 import io.github.axelbelin.git.GitCloner;
 
+import java.util.logging.Logger;
+
 import static java.lang.System.exit;
 
 void main(String[] args) {
+    var logger = Logger.getLogger(getClass().getName());
+
     var pageConfigFilePath = Path.of(args[0]);
-    var debugMode = Boolean.parseBoolean(args[1]);
-    var gitStorageFolderPath = Path.of("..", "tmp"); // TODO args[1]
+    var gitStorageFolderPath = Path.of(args[1]);
+    var debugMode = Boolean.parseBoolean(args[2]);
 
 
-    // STEP 1 =========
+    logger.info("========= STEP 1 =========");
+    logger.info("Create a local storage folder for git repositories at : " + gitStorageFolderPath);
 
     GitCloner gitCloner = null;
     try {
@@ -26,8 +35,13 @@ void main(String[] args) {
         exit(1);
     }
 
+    logger.info("STEP 1 ==> OK");
 
-    // STEP 2 =========
+
+    // TODO swap with step 1 ....
+    logger.info("========= STEP 2 =========");
+    logger.info("Reading GitHub Pages configuration from : " + pageConfigFilePath);
+
     var pageRootPath = Path.of("..", "..");
     var pageConfigHook = ParseAndBuildGitHubPageConfig.fromConfigFilePath(
             pageConfigFilePath, pageRootPath, true
@@ -43,37 +57,49 @@ void main(String[] args) {
         exit(1);
     }
 
+    logger.info("Reading GitHub Pages configuration ==> OK");
 
-    // STEP 3 =========
+
+    logger.info("========= STEP 3 =========");
+
+    // TODO ICIICICIC ......
 
     Path themeRootPath = null;
 
     if(debugMode) {
+        var themeLocalPathHook = new FindGithubPagesThemeLocalPath(gitStorageFolderPath);
         var debugModeErrMsg = "DEBUG MODE : None cloned repository found in directory : " + gitStorageFolderPath;
-        try(var clonedGitRepos = Files.list(gitStorageFolderPath)) {
-            themeRootPath = clonedGitRepos
-                    .max(Comparator.comparingLong(path -> path.toFile().lastModified()))
-                    .orElseThrow(() -> new RuntimeException(debugModeErrMsg));
+        try {
+            themeRootPath = themeLocalPathHook.run().orElseThrow(() -> new RuntimeException(debugModeErrMsg));
         } catch (IOException e) {
             System.err.println(debugModeErrMsg);
             System.err.println(e.getMessage());
             exit(1);
         }
+
     } else {
-        var gitHubPageThemeUrl = "https://github.com/jekyll/%s.git".formatted(gitHubPageConfig.theme());
+//        var gitHubPageThemeUrl = "https://github.com/jekyll/%s.git".formatted(gitHubPageConfig.theme());
+
+        var gitHubPageThemeRemoteConfig = GitRemoteConfigBuilder.builder()
+                .platformDomain(GitRemoteConfig.GitRemotePlatformDomain.GITHUB)
+                .repositoryOwnerName("jekyll")
+                .repositoryName(gitHubPageConfig.theme())
+                .build();
+
+        // FIXME branhc name ==> retrieve version in Gemfile ????
+        var cloningHook = CloningGithubPagesThemeRepo.createHook(
+                gitCloner, gitHubPageThemeRemoteConfig, "2.5-stable"
+        );
 
         ClonedGitRepo clonedGitRepo = null;
 
         try {
-            clonedGitRepo = gitCloner.cloneRepository(gitHubPageThemeUrl);
+            clonedGitRepo = cloningHook.run();
         } catch (IOException e) {
-            System.err.println("Unable to clone repository at URL : " + gitHubPageThemeUrl);
+            System.err.println("Unable to clone repository at URL : " + gitHubPageThemeRemoteConfig.remoteUrl());
             System.err.println(e.getMessage());
             exit(1);
         }
-
-        // FIXME retrieve version in Gemfile ????
-        clonedGitRepo.checkoutTrackingRemoteBranch("2.5-stable");
 
         themeRootPath = clonedGitRepo.localDirectoryPath();
     }

@@ -6,6 +6,7 @@ import java.nio.file.Path;
 import java.util.Objects;
 
 import io.github.axelbelin.FileUtil;
+import io.github.axelbelin.git.config.remote.GitRemoteConfig;
 import org.eclipse.jgit.api.Git;
 import org.eclipse.jgit.api.errors.GitAPIException;
 
@@ -42,8 +43,8 @@ public final class GitCloner {
     return new GitCloner(storageFolderPath);
   }
 
-  public ClonedGitRepo cloneRepository(String remoteUrl) throws IOException {
-    Objects.requireNonNull(remoteUrl);
+  public ClonedGitRepo cloneRepository(GitRemoteConfig remoteConfig) throws IOException {
+    Objects.requireNonNull(remoteConfig);
 
     var storageFolderPath = findStorageFolder();
     if(storageFolderPath == null) {
@@ -52,7 +53,7 @@ public final class GitCloner {
 
     var localDirectoryPath = FileUtil.createTempDirectory(storageFolderPath, "TEMP_GIT");
 
-    try (var repoRef = download(localDirectoryPath, remoteUrl)) {
+    try (var repoRef = download(localDirectoryPath, remoteConfig.remoteUrl())) {
       return new ClonedGitRepo(localDirectoryPath, repoRef);
     } catch (GitAPIException e) {
       throw new RuntimeException(e);
