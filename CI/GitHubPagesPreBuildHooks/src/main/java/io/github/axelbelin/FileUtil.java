@@ -50,6 +50,13 @@ public final class FileUtil {
         Files.createDirectory(directoryPath);
     }
 
+    public static Path createTempDirectory(Path directoryPath, String directoryNamePrefix) throws IOException {
+        return Files.createTempDirectory(
+                Objects.requireNonNull(directoryPath),
+                Objects.requireNonNull(directoryNamePrefix) + "_"
+        );
+    }
+
     public static void copyDirectoryContent(
             Path sourceDirectoryPath, Path destinationDirectoryPath, String ... fileExtensions
     ) throws IOException {

@@ -4,6 +4,8 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Objects;
+
+import io.github.axelbelin.FileUtil;
 import org.eclipse.jgit.api.Git;
 import org.eclipse.jgit.api.errors.GitAPIException;
 
@@ -36,10 +38,7 @@ public final class GitCloner {
 //  }
 
   public static GitCloner usingStorageFolder(Path storageFolderPath) throws IOException {
-    if(findStorageFolder(Objects.requireNonNull(storageFolderPath)) == null) {
-      Files.createDirectory(storageFolderPath);
-    }
-
+    FileUtil.createDirectoryIfNotExists(Objects.requireNonNull(storageFolderPath));
     return new GitCloner(storageFolderPath);
   }
 
@@ -51,7 +50,7 @@ public final class GitCloner {
       throw new RuntimeException("Cannot find local storage folder : %s".formatted(this.storageFolderPath));
     }
 
-    var localDirectoryPath = Files.createTempDirectory(storageFolderPath, "TEMP_");
+    var localDirectoryPath = FileUtil.createTempDirectory(storageFolderPath, "TEMP_GIT");
 
     try (var repoRef = download(localDirectoryPath, remoteUrl)) {
       return new ClonedGitRepo(localDirectoryPath, repoRef);
