@@ -1,4 +1,7 @@
 package io.github.axelbelin.githubpages.hooks;
 
-public interface GitHubPagesHook {
+import java.io.IOException;
+
+public interface GitHubPagesHook<T> {
+    T run() throws IOException;
 }

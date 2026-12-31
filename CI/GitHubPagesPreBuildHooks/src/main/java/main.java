@@ -1,12 +1,10 @@
 import io.github.axelbelin.git.config.remote.GitRemoteConfig;
 import io.github.axelbelin.git.config.remote.GitRemoteConfigBuilder;
 import io.github.axelbelin.githubpages.config.GitHubPageConfig;
-import io.github.axelbelin.githubpages.hooks.CloningGithubPagesThemeRepo;
 import io.github.axelbelin.githubpages.hooks.CopyGitHubPageThemeFiles;
-import io.github.axelbelin.githubpages.hooks.FindGithubPagesThemeLocalPath;
 import io.github.axelbelin.githubpages.hooks.ParseAndBuildGitHubPageConfig;
+import io.github.axelbelin.githubpages.hooks.cloning.CloneOrFindGithubPagesThemeRepoBuilder;
 import io.github.axelbelin.html.editor.HtmlEditor;
-import io.github.axelbelin.git.ClonedGitRepo;
 import io.github.axelbelin.git.GitCloner;
 
 import java.util.logging.Logger;
@@ -18,7 +16,7 @@ void main(String[] args) {
 
     var pageConfigFilePath = Path.of(args[0]);
     var gitStorageFolderPath = Path.of(args[1]);
-    var debugMode = Boolean.parseBoolean(args[2]);
+    var usingCacheThemeRepo = Boolean.parseBoolean(args[2]);
 
 
     logger.info("========= STEP 1 =========");
@@ -61,47 +59,38 @@ void main(String[] args) {
 
 
     logger.info("========= STEP 3 =========");
+    // TODO ICIICIC log step 3 ........
 
-    // TODO ICIICICIC ......
+//    var gitHubPageThemeUrl = "https://github.com/jekyll/%s.git".formatted(gitHubPageConfig.theme());
+
+    var gitHubPageThemeRemoteConfig = GitRemoteConfigBuilder.builder()
+            .platformDomain(GitRemoteConfig.GitRemotePlatformDomain.GITHUB)
+            .repositoryOwnerName("jekyll")
+            .repositoryName(gitHubPageConfig.theme())
+            .build();
+
+    var cloneOrFindThemeHook = CloneOrFindGithubPagesThemeRepoBuilder.builder()
+            .usingCacheRepo(usingCacheThemeRepo)
+            .gitStorageFolderPath(gitStorageFolderPath)
+            .gitCloner(gitCloner)
+            .gitHubPageThemeRemoteConfig(gitHubPageThemeRemoteConfig)
+            // FIXME branhc name ==> retrieve version in Gemfile ????
+            .checkoutBranch("2.5-stable")
+            .build();
 
     Path themeRootPath = null;
 
-    if(debugMode) {
-        var themeLocalPathHook = new FindGithubPagesThemeLocalPath(gitStorageFolderPath);
-        var debugModeErrMsg = "DEBUG MODE : None cloned repository found in directory : " + gitStorageFolderPath;
-        try {
-            themeRootPath = themeLocalPathHook.run().orElseThrow(() -> new RuntimeException(debugModeErrMsg));
-        } catch (IOException e) {
-            System.err.println(debugModeErrMsg);
-            System.err.println(e.getMessage());
-            exit(1);
-        }
+    var errMsg = usingCacheThemeRepo
+            ? "DEBUG MODE : None cloned repository found in directory : " + gitStorageFolderPath
+            : "Unable to clone repository at URL : " + gitHubPageThemeRemoteConfig.remoteUrl();
 
-    } else {
-//        var gitHubPageThemeUrl = "https://github.com/jekyll/%s.git".formatted(gitHubPageConfig.theme());
-
-        var gitHubPageThemeRemoteConfig = GitRemoteConfigBuilder.builder()
-                .platformDomain(GitRemoteConfig.GitRemotePlatformDomain.GITHUB)
-                .repositoryOwnerName("jekyll")
-                .repositoryName(gitHubPageConfig.theme())
-                .build();
-
-        // FIXME branhc name ==> retrieve version in Gemfile ????
-        var cloningHook = CloningGithubPagesThemeRepo.createHook(
-                gitCloner, gitHubPageThemeRemoteConfig, "2.5-stable"
-        );
-
-        ClonedGitRepo clonedGitRepo = null;
-
-        try {
-            clonedGitRepo = cloningHook.run();
-        } catch (IOException e) {
-            System.err.println("Unable to clone repository at URL : " + gitHubPageThemeRemoteConfig.remoteUrl());
-            System.err.println(e.getMessage());
-            exit(1);
-        }
-
-        themeRootPath = clonedGitRepo.localDirectoryPath();
+    try {
+        themeRootPath = cloneOrFindThemeHook.run()
+                .orElseThrow(() -> new RuntimeException(errMsg));
+    } catch (IOException e) {
+        System.err.println(errMsg);
+        System.err.println(e.getMessage());
+        exit(1);
     }
 
 

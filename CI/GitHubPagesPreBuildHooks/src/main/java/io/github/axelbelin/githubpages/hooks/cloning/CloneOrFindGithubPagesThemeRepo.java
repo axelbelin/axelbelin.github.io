@@ -1,30 +1,18 @@
-package io.github.axelbelin.githubpages.hooks;
+package io.github.axelbelin.githubpages.hooks.cloning;
 
-import io.github.axelbelin.git.GitCloner;
-import io.github.axelbelin.git.config.remote.GitRemoteConfig;
-
+import java.io.IOException;
 import java.nio.file.Path;
+import java.util.Optional;
 
-public final class CloneOrFindGithubPagesThemeRepo {
-    private final boolean cloneOrFindLocally;
-    private final Path gitStorageFolderPath;
-    private final GitCloner gitCloner;
-    private final GitRemoteConfig gitHubPageThemeRemoteConfig;
-    private final String branchName;
+public final class CloneOrFindGithubPagesThemeRepo implements CloneOrFindGitHubPagesHook {
+    private final CloneOrFindGitHubPagesHook hook;
 
-    private CloneOrFindGithubPagesThemeRepo(
-            boolean cloneOrFindLocally,
-            Path gitStorageFolderPath,
-            GitCloner gitCloner,
-            GitRemoteConfig gitHubPageThemeRemoteConfig,
-            String branchName
-    ) {
-        this.cloneOrFindLocally = cloneOrFindLocally;
-        this.gitStorageFolderPath = gitStorageFolderPath;
-        this.gitCloner = gitCloner;
-        this.gitHubPageThemeRemoteConfig = gitHubPageThemeRemoteConfig;
-        this.branchName = branchName;
+    CloneOrFindGithubPagesThemeRepo(CloneOrFindGitHubPagesHook hook) {
+        this.hook = hook;
     }
 
-    // TODO ICICICI builder .......
+    @Override
+    public Optional<Path> run() throws IOException {
+        return hook.run();
+    }
 }

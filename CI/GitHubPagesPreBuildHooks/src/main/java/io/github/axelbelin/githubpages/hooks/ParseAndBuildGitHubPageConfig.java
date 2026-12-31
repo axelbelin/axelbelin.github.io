@@ -8,7 +8,8 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Objects;
 
-public final class ParseAndBuildGitHubPageConfig {
+public final class ParseAndBuildGitHubPageConfig
+        implements GitHubPagesHook<GitHubPageConfig> {
     private final Path pageRootPath;
     private final YamlParser configFileParser;
     private final boolean deleteFilesIfExists;
@@ -31,7 +32,7 @@ public final class ParseAndBuildGitHubPageConfig {
         return new ParseAndBuildGitHubPageConfig(pageRootPath, yamlParser, deleteFilesIfExists);
     }
 
-    // TODO override ??????
+    @Override
     public GitHubPageConfig run() throws IOException {
         return configFileParser
                 .parse(GitHubPageConfigBuilder.class)

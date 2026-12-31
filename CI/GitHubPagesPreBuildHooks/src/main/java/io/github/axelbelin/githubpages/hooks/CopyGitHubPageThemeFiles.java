@@ -7,7 +7,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.util.Objects;
 
-public final class CopyGitHubPageThemeFiles {
+public final class CopyGitHubPageThemeFiles implements GitHubPagesHook<Void> {
     private final GitHubPageConfig pageConfig;
     private final GitHubPageConfig themeConfig;
 
@@ -16,8 +16,8 @@ public final class CopyGitHubPageThemeFiles {
         this.themeConfig = Objects.requireNonNull(themeConfig);
     }
 
-    // TODO Override ???????
-    public void run() throws IOException {
+    @Override
+    public Void run() throws IOException {
         var themeConfig = this.themeConfig;
         var pageConfig = this.pageConfig;
 
@@ -28,5 +28,7 @@ public final class CopyGitHubPageThemeFiles {
                 pageConfig.assetsDirFilePath(),
                 "css", "scss", "png", "jpeg", "svg"
         );
+
+        return null;
     }
 }
